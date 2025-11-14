@@ -9,6 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.Matchers.is;
+import static org.apache.http.HttpStatus.*;
 
 
 public class CourierCreationTest extends BaseTest {
@@ -30,7 +31,7 @@ public class CourierCreationTest extends BaseTest {
     public void shouldCreateCourierTest() {
         courierSteps
                 .createCourier(courier)
-                .statusCode(201)
+                .statusCode(SC_CREATED)
                 .body("ok", is(true));
     }
 
@@ -39,7 +40,7 @@ public class CourierCreationTest extends BaseTest {
     public void shouldNotAllowDuplicateCourierCreationTest() {
         courierSteps.createCourier(courier).statusCode(201);
         courierSteps.createCourier(courier)
-                .statusCode(409)
+                .statusCode(SC_CONFLICT)
                 .body("message", equalTo("Этот логин уже используется"));
     }
 
@@ -51,7 +52,7 @@ public class CourierCreationTest extends BaseTest {
                 .setPassword(RandomStringUtils.randomAlphabetic(15))
                 .setFirstName(RandomStringUtils.randomAlphabetic(15));
         courierSteps.createCourier(courierWithoutLogin)
-                .statusCode(400)
+                .statusCode(SC_BAD_REQUEST)
                 .body("message", equalTo("Недостаточно данных для создания учетной записи"));
     }
 
@@ -63,7 +64,7 @@ public class CourierCreationTest extends BaseTest {
                 .setPassword(null)
                 .setFirstName(RandomStringUtils.randomAlphabetic(15));
         courierSteps.createCourier(courierWithoutPassword)
-                .statusCode(400)
+                .statusCode(SC_BAD_REQUEST)
                 .body("message", equalTo("Недостаточно данных для создания учетной записи"));
     }
 
@@ -71,10 +72,10 @@ public class CourierCreationTest extends BaseTest {
     @Description("Невозможно создать курьера с существующим логином")
     public void shouldReturnErrorWhenLoginAlreadyExistsTest() {
         courierSteps.createCourier(courier)
-                .statusCode(201)
+                .statusCode(SC_CREATED)
                 .body("ok", is(true));
         courierSteps.createCourier(courier)
-                .statusCode(409)
+                .statusCode(SC_CONFLICT)
                 .body("message", equalTo("Этот логин уже используется"));
     }
 

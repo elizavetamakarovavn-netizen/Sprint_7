@@ -9,6 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.apache.http.HttpStatus.*;
 
 public class CourierLoginTest extends BaseTest {
 
@@ -20,55 +21,61 @@ public class CourierLoginTest extends BaseTest {
         courier = new Courier()
                 .setLogin(RandomStringUtils.randomAlphabetic(15))
                 .setPassword(RandomStringUtils.randomAlphabetic(15));
+        courierSteps.createCourier(courier)
+                .statusCode(SC_CREATED)
+                .body("ok", equalTo(true));
     }
 
     @Test
     @Description("Курьер может авторизоваться, успешный запрос возвращает правильный код ответа и id")
     public void shouldLoginCourierTest() {
-        courierSteps.createCourier(courier)
-                .statusCode(201)
-                .body("ok", equalTo(true));
-
         courierSteps.loginCourier(courier)
-                .statusCode(200)
+                .statusCode(SC_OK)
                 .body("id", notNullValue());
     }
 
     @Test
-    @Description("Ошибка при авторизации с неправильным логином или паролем")
-    public void shouldReturnErrorWithWrongCredentialsTest() {
-        courierSteps.createCourier(courier).statusCode(201);
-
+    @Description("Ошибка при авторизации с неправильным логином")
+    public void shouldReturnErrorWithWrongLoginTest() {
         Courier wrongLogin = new Courier()
                 .setLogin("wrong" + RandomStringUtils.randomAlphabetic(15))
                 .setPassword(courier.getPassword());
         courierSteps.loginCourier(wrongLogin)
-                .statusCode(404)
-                .body("message", equalTo("Учетная запись не найдена"));
-
-        Courier wrongPassword = new Courier()
-                .setLogin(courier.getLogin())
-                .setPassword("wrong" + RandomStringUtils.randomAlphabetic(15));
-        courierSteps.loginCourier(wrongPassword)
-                .statusCode(404)
+                .statusCode(SC_NOT_FOUND)
                 .body("message", equalTo("Учетная запись не найдена"));
     }
 
     @Test
-    @Description("Ошибка при авторизации, если не передан логин или пароль")
-    public void shouldReturnErrorWhenFieldMissingTest() {
-        courierSteps.createCourier(courier).statusCode(201);
+    @Description("Ошибка при авторизации с неправильным паролем")
+    public void shouldReturnErrorWithWrongPasswordTest() {
+        Courier wrongPassword = new Courier()
+                .setLogin(courier.getLogin())
+                .setPassword("wrong" + RandomStringUtils.randomAlphabetic(15));
+        courierSteps.loginCourier(wrongPassword)
+                .statusCode(SC_NOT_FOUND)
+                .body("message", equalTo("Учетная запись не найдена"));
+    }
 
-        Courier withoutLogin = new Courier().setPassword(courier.getPassword());
+    @Test
+    @Description("Ошибка при авторизации, если не передан логин")
+    public void shouldReturnErrorWhenLoginMissingTest() {
+        Courier withoutLogin = new Courier()
+                .setPassword(courier.getPassword());
         courierSteps.loginCourier(withoutLogin)
-                .statusCode(400)
-                .body("message", equalTo("Недостаточно данных для входа"));
-
-        Courier withoutPassword = new Courier().setLogin(courier.getLogin());
-        courierSteps.loginCourier(withoutPassword)
-                .statusCode(400)
+                .statusCode(SC_BAD_REQUEST)
                 .body("message", equalTo("Недостаточно данных для входа"));
     }
+
+    @Test
+    @Description("Ошибка при авторизации, если не передан пароль")
+    public void shouldReturnErrorWhenPasswordMissingTest() {
+        Courier withoutPassword = new Courier()
+                .setLogin(courier.getLogin());
+        courierSteps.loginCourier(withoutPassword)
+                .statusCode(SC_BAD_REQUEST)
+                .body("message", equalTo("Недостаточно данных для входа"));
+    }
+
 
     @Test
     @Description("Ошибка при авторизации несуществующего курьера")
@@ -78,7 +85,7 @@ public class CourierLoginTest extends BaseTest {
                 .setPassword(RandomStringUtils.randomAlphabetic(15));
 
         courierSteps.loginCourier(nonExistentCourier)
-                .statusCode(404)
+                .statusCode(SC_NOT_FOUND)
                 .body("message", equalTo("Учетная запись не найдена"));
     }
 

@@ -4,6 +4,7 @@ import io.qameta.allure.Description;
 import org.example.ru.yandex.practicum.steps.OrderSteps;
 import org.junit.Test;
 import static org.hamcrest.Matchers.*;
+import static org.apache.http.HttpStatus.*;
 
 public class GetOrderListTest extends BaseTest{
 
@@ -13,7 +14,7 @@ public class GetOrderListTest extends BaseTest{
     @Description("В тело ответа возвращается список заказов")
     public void shouldReturnListOfOrdersTest() {
         orderSteps.getOrders(null, null, null, null)
-                .statusCode(200)
+                .statusCode(SC_OK)
                 .body("orders", notNullValue());
     }
 }
